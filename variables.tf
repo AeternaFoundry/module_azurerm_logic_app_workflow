@@ -114,6 +114,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.logic_app_workflows : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.logic_app_workflows : (
         v.access_control == null || (v.access_control.trigger == null || (v.access_control.trigger.open_authentication_policy == null || alltrue([for item in v.access_control.trigger.open_authentication_policy : (length(item.name) > 0)])))
       )
     ])
@@ -138,11 +146,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.logic_app_workflows : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.logic_app_workflows : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 16 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
