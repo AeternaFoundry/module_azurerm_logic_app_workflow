@@ -101,6 +101,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.logic_app_workflows : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.logic_app_workflows : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -133,6 +141,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.logic_app_workflows : (
+        v.integration_service_environment_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.integration_service_environment_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.logic_app_workflows : (
         v.access_control == null || (v.access_control.trigger == null || (v.access_control.trigger.open_authentication_policy == null || alltrue([for item in v.access_control.trigger.open_authentication_policy : (length(item.name) > 0)])))
       )
     ])
@@ -160,7 +176,23 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.logic_app_workflows : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.logic_app_workflows : (
+        v.logic_app_integration_account_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.logic_app_integration_account_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -170,6 +202,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
